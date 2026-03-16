@@ -42,6 +42,7 @@ def main():
     # Build Query
     query = "SELECT * FROM incidents WHERE year >= ? AND year <= ?"
     params = [years[0], years[1]]
+    table_prefix = ""
     
     if search_term:
         # FTS5 search (using i.* to only get table columns, joining on rowid)
@@ -50,26 +51,27 @@ def main():
         JOIN incidents_fts f ON i.id = f.rowid 
         WHERE i.year >= ? AND i.year <= ? AND incidents_fts MATCH ?
         """
+        table_prefix = "i."
         # Wrap in quotes for exact match / FTS safety
         safe_term = search_term.replace('"', '""')
         params.append(f'"{safe_term}"')
         
     if prefectures:
         placeholders = ",".join(["?"] * len(prefectures))
-        query += f" AND prefecture IN ({placeholders})"
+        query += f" AND {table_prefix}prefecture IN ({placeholders})"
         params.extend(prefectures)
         
     if pathogens:
         placeholders = ",".join(["?"] * len(pathogens))
-        query += f" AND pathogen IN ({placeholders})"
+        query += f" AND {table_prefix}pathogen IN ({placeholders})"
         params.extend(pathogens)
         
     if facilities:
         placeholders = ",".join(["?"] * len(facilities))
-        query += f" AND facility_type IN ({placeholders})"
+        query += f" AND {table_prefix}facility_type IN ({placeholders})"
         params.extend(facilities)
         
-    query += " ORDER BY year DESC, incident_date DESC LIMIT 10000" # Limit to prevent browser lag on very broad queries
+    query += f" ORDER BY {table_prefix}year DESC, {table_prefix}incident_date DESC LIMIT 10000" # Limit to prevent browser lag on very broad queries
     
     # Load Data
     try:
